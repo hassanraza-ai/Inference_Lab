@@ -1,5 +1,6 @@
 import { chromium } from "playwright";
 import { writeFileSync } from "node:fs";
+const q8 = process.argv[3] === "Q8_0";
 const browser = await chromium.launch({
   executablePath: process.env.CHROMIUM_PATH,
 });
@@ -7,6 +8,9 @@ try {
   const page = await browser.newPage();
   page.on("console", (m) => console.log(m.text().slice(0, 240)));
   page.on("pageerror", console.error);
+  await page.route("**/Inference_Lab/", (r) =>
+    r.fulfill({ contentType: "text/html", body: "<body></body>" }),
+  );
   await page.goto("http://localhost:5173/Inference_Lab/");
   await page.evaluate(() => {
     document.body.append(
@@ -17,7 +21,7 @@ try {
     );
   });
   await page.locator("#upload").setInputFiles(process.argv[2]);
-  const n = await page.evaluate(async () => {
+  const n = await page.evaluate(async (q8) => {
     const r = await import("/Inference_Lab/src/runtime.ts");
     const f = await import("/Inference_Lab/src/fixtures.ts");
     const signal = new AbortController().signal;
@@ -26,10 +30,11 @@ try {
       signal,
       console.log,
       document.querySelector("#upload").files[0],
+      q8 ? "Q8_0" : "Q4_K_M",
     );
     window.infer = (i) => r.generate(f.presets[i], signal, () => {});
-    return f.presets.length;
-  });
+    return q8 ? 1 : f.presets.length;
+  }, q8);
   const traces = [];
   for (let i = 0; i < n; i++) {
     const t = await page.evaluate((i) => window.infer(i), i);
@@ -43,7 +48,10 @@ try {
     );
     traces.push(t);
   }
-  writeFileSync("src/recordings.json", JSON.stringify(traces));
+  writeFileSync(
+    q8 ? "src/q8.json" : "src/recordings.json",
+    JSON.stringify(traces),
+  );
 } finally {
   await browser.close();
 }

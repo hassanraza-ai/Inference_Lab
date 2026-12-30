@@ -2,12 +2,11 @@ import { Wllama } from "@wllama/wllama";
 import wasm from "@wllama/wllama/esm/wasm/wllama.wasm?url";
 import { get, set, del } from "idb-keyval";
 import type { Config, Trace } from "./fixtures";
-export const modelURL =
-  "https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct-GGUF/resolve/9217f5db79a29953eb74d5343926648285ec7e67/qwen2.5-0.5b-instruct-q4_k_m.gguf";
-const hash = "74a4da8c9fdbcd15bd1f6d01d621410d31c6fc00986f5eb687824e7b93d7a9db";
+import { artifacts, type Precision } from "./catalog";
 let engine: Wllama | undefined,
   backend = "";
-export const clearWeights = () => del(hash);
+export const clearWeights = () =>
+  Promise.all(Object.values(artifacts).map((a) => del(a.hash)));
 export async function release() {
   const e = engine;
   engine = undefined;
@@ -18,8 +17,11 @@ export async function prepare(
   signal: AbortSignal,
   status: (s: string) => void,
   file?: Blob,
+  precision: Precision = "Q4_K_M",
 ) {
-  const next = gpu ? "WebGPU requested" : "WASM CPU";
+  const artifact = artifacts[precision],
+    { hash, url: modelURL } = artifact;
+  const next = (gpu ? "WebGPU requested" : "WASM CPU") + " · " + precision;
   if (engine && backend === next && !file) return "Warm engine";
   await release();
   if (gpu && !(await (navigator as any).gpu?.requestAdapter()))
@@ -38,14 +40,16 @@ export async function prepare(
       const part = await reader.read();
       if (part.done) break;
       size += part.value.length;
-      if (size > 491400032) throw Error("Unexpected file size");
+      if (size > artifact.size) throw Error("Unexpected file size");
       chunks.push(part.value);
-      status("Downloading " + Math.floor(size / 4914000.32) + "%");
+      status("Downloading " + Math.floor((100 * size) / artifact.size) + "%");
     }
     blob = new Blob(chunks);
     chunks.length = 0;
   }
   signal.throwIfAborted();
+  if (blob.size !== artifact.size)
+    throw Error("Model checksum mismatch. Wrong file size.");
   status("Verifying weights…");
   const digest = Array.from(
     new Uint8Array(
@@ -54,7 +58,7 @@ export async function prepare(
     (n) => n.toString(16).padStart(2, "0"),
   ).join("");
   if (digest !== hash) {
-    if (cached) await clearWeights();
+    if (cached) await del(hash);
     throw Error("Model checksum mismatch. Retry with the linked file.");
   }
   let source = cached ? "Cached weights" : file ? "Local file" : "Downloaded";
