@@ -1,0 +1,81 @@
+{
+  "schema": 1,
+  "engine": "llama.cpp",
+  "stages": [
+    {
+      "name": "baseline",
+      "cap": 32,
+      "samples": [
+        {
+          "first": 374,
+          "total": 605,
+          "correct": true,
+          "truncated": false
+        },
+        {
+          "first": 225,
+          "total": 472,
+          "correct": true,
+          "truncated": false
+        },
+        {
+          "first": 201,
+          "total": 437,
+          "correct": true,
+          "truncated": false
+        }
+      ],
+      "closed": true
+    },
+    {
+      "name": "candidate",
+      "cap": 2,
+      "samples": [
+        {
+          "first": 421,
+          "total": 459,
+          "correct": false,
+          "truncated": true
+        },
+        {
+          "first": 213,
+          "total": 249,
+          "correct": false,
+          "truncated": true
+        },
+        {
+          "first": 183,
+          "total": 217,
+          "correct": false,
+          "truncated": true
+        }
+      ],
+      "closed": true
+    },
+    {
+      "name": "rollback",
+      "cap": 32,
+      "samples": [
+        {
+          "first": 444,
+          "total": 649,
+          "correct": true,
+          "truncated": false
+        },
+        {
+          "first": 151,
+          "total": 355,
+          "correct": true,
+          "truncated": false
+        },
+        {
+          "first": 150,
+          "total": 365,
+          "correct": true,
+          "truncated": false
+        }
+      ],
+      "closed": true
+    }
+  ]
+}
