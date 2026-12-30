@@ -4,6 +4,8 @@ Run a real language model in a browser, debug a slow response, and operate a sim
 
 [Lab catalog](docs/LABS.md) · [Server exercise](docs/DEPLOY.md) · [Implementation notes](docs/VALIDATION.md) · [Original plan](docs/PLAN.md)
 
+![Inference Lab workbench comparing a response timeline and JSON output](docs/workbench.png)
+
 ## Start locally
 
 Use Node.js 24 and npm.

@@ -930,3 +930,9 @@ td pre {
     gap: 10px;
   }
 }
+.chart + .legend span:first-child::before {
+  background: #7052df;
+}
+.chart + .legend span:nth-child(2)::before {
+  background: #c3b4ff;
+}
